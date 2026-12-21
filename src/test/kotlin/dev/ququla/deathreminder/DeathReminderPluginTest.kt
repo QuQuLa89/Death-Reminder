@@ -78,28 +78,19 @@ class DeathReminderPluginTest {
             setPluginField("maxHistory", limit)
         }
 
-        fun runLastDeath(
-            sender: CommandSender,
-            vararg args: String,
-        ): Boolean {
+        fun runLastDeath(sender: CommandSender, vararg args: String): Boolean {
             val argArray: Array<out String> = args
             doCallRealMethod().`when`(plugin).onCommand(sender, command, "lastdeath", argArray)
             return plugin.onCommand(sender, command, "lastdeath", argArray)
         }
 
-        fun tabCompleteLastDeath(
-            sender: CommandSender,
-            vararg args: String,
-        ): List<String> {
+        fun tabCompleteLastDeath(sender: CommandSender, vararg args: String): List<String> {
             val argArray: Array<out String> = args
             doCallRealMethod().`when`(plugin).onTabComplete(sender, command, "lastdeath", argArray)
             return plugin.onTabComplete(sender, command, "lastdeath", argArray)
         }
 
-        private fun setPluginField(
-            name: String,
-            value: Any,
-        ) {
+        private fun setPluginField(name: String, value: Any) {
             DeathReminderPlugin::class.java
                 .getDeclaredField(name)
                 .apply {
@@ -295,7 +286,10 @@ class DeathReminderPluginTest {
 
         val nether = mock(World::class.java)
         `when`(nether.name).thenReturn("world_nether")
-        assertEquals("world=world x=10 y=64 z=0", DeathPosition("world", 10, 64, 0).toMessage(Location(nether, 0.0, 64.0, 0.0)))
+        assertEquals(
+            "world=world x=10 y=64 z=0",
+            DeathPosition("world", 10, 64, 0).toMessage(Location(nether, 0.0, 64.0, 0.0)),
+        )
     }
 
     @Test

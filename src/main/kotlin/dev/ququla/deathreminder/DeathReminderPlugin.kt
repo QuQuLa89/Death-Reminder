@@ -20,11 +20,10 @@ internal enum class NotificationVisibility {
 
     companion object {
         // config.yml の文字列を安全に NotificationVisibility に変換する。
-        fun fromConfig(raw: String?): NotificationVisibility =
-            when (raw?.trim()?.lowercase()) {
-                "private", "self" -> PRIVATE
-                else -> BROADCAST
-            }
+        fun fromConfig(raw: String?): NotificationVisibility = when (raw?.trim()?.lowercase()) {
+            "private", "self" -> PRIVATE
+            else -> BROADCAST
+        }
     }
 }
 
@@ -107,12 +106,7 @@ class DeathReminderPlugin :
     }
 
     // /lastdeath [count] コマンドが実行されたときに呼ばれる処理。
-    override fun onCommand(
-        sender: CommandSender,
-        command: Command,
-        label: String,
-        args: Array<out String>,
-    ): Boolean {
+    override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
         if (!command.name.equals("lastdeath", ignoreCase = true)) return false
         if (sender !is Player) {
             sender.sendMessage(Component.text("This command can only be used by players."))
