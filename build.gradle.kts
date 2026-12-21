@@ -1,6 +1,7 @@
 plugins {
     kotlin("jvm") version "2.4.21"
     id("com.gradleup.shadow") version "9.6.1"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
 }
 
 group = "dev.ququla"
@@ -14,6 +15,11 @@ java {
 
 kotlin {
     jvmToolchain(21)
+}
+
+ktlint {
+    version.set("1.8.0")
+    verbose.set(true)
 }
 
 dependencies {
