@@ -10,6 +10,8 @@ import org.bukkit.command.Command
 import org.bukkit.command.CommandSender
 import org.bukkit.configuration.file.FileConfiguration
 import org.bukkit.entity.Player
+import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.player.PlayerRespawnEvent
 import org.mockito.ArgumentMatchers.any
@@ -28,6 +30,7 @@ import java.util.function.Consumer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class DeathReminderPluginTest {
@@ -59,6 +62,7 @@ class DeathReminderPluginTest {
             `when`(player.location).thenReturn(Location(world, -1.2, 63.8, 20.9))
             `when`(death.player).thenReturn(player)
             `when`(respawn.player).thenReturn(player)
+            `when`(respawn.respawnReason).thenReturn(PlayerRespawnEvent.RespawnReason.DEATH)
             `when`(command.name).thenReturn("lastdeath")
 
             doCallRealMethod().`when`(plugin).onPlayerDeath(death)
@@ -154,6 +158,38 @@ class DeathReminderPluginTest {
         val f = Fixture()
         f.plugin.onPlayerRespawn(f.respawn)
         verifyNoInteractions(f.scheduler, f.server)
+    }
+
+    @Test
+    fun `onPlayerDeath uses MONITOR priority and ignores cancelled events`() {
+        val handler =
+            DeathReminderPlugin::class.java
+                .getDeclaredMethod("onPlayerDeath", PlayerDeathEvent::class.java)
+                .getAnnotation(EventHandler::class.java)
+
+        assertNotNull(handler)
+        assertEquals(EventPriority.MONITOR, handler.priority)
+        assertTrue(handler.ignoreCancelled)
+    }
+
+    @Test
+    fun `non-death respawn does not schedule a notification or consume pending death`() {
+        val f = Fixture()
+        f.plugin.onPlayerDeath(f.death)
+
+        `when`(f.respawn.respawnReason).thenReturn(PlayerRespawnEvent.RespawnReason.END_PORTAL)
+        f.plugin.onPlayerRespawn(f.respawn)
+        verifyNoInteractions(f.scheduler, f.server)
+
+        `when`(f.respawn.respawnReason).thenReturn(PlayerRespawnEvent.RespawnReason.PLUGIN)
+        f.plugin.onPlayerRespawn(f.respawn)
+        verifyNoInteractions(f.scheduler, f.server)
+
+        `when`(f.respawn.respawnReason).thenReturn(PlayerRespawnEvent.RespawnReason.DEATH)
+        f.plugin.onPlayerRespawn(f.respawn)
+        assertEquals(1, f.callbacks.size)
+        f.callbacks.single().accept(mock(ScheduledTask::class.java))
+        verify(f.server).broadcast(Component.text("* QuQuLa89 died at world=world_nether x=-2 y=63 z=20 (0m)"))
     }
 
     @Test

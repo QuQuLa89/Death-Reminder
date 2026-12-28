@@ -5,6 +5,7 @@ import org.bukkit.command.Command
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.player.PlayerRespawnEvent
@@ -68,7 +69,7 @@ class DeathReminderPlugin :
     }
 
     // プレイヤーが死んだ瞬間に呼ばれ、履歴の先頭へ追加しつつリスポーン通知予約にも記録する。
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onPlayerDeath(event: PlayerDeathEvent) {
         val player = event.player
         val position = DeathPosition.from(player.location)
@@ -84,6 +85,8 @@ class DeathReminderPlugin :
     // プレイヤーがリスポーン（復活）した瞬間に自動で呼ばれる関数。
     @EventHandler
     fun onPlayerRespawn(event: PlayerRespawnEvent) {
+        if (event.respawnReason != PlayerRespawnEvent.RespawnReason.DEATH) return
+
         val player = event.player
         // リスポーン通知用の予約だけを取り出して消す（履歴リスト deathHistory 自体は残る）。
         val deathPosition = pendingRespawnDeaths.remove(player.uniqueId) ?: return
