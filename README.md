@@ -43,3 +43,7 @@ gradle build
 
 - Paper / Folia 1.21.x
 - Java 21
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
