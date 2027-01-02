@@ -16,7 +16,7 @@ jobs:
         uses: dependabot/fetch-metadata@v3
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
-      - name: Enable auto-merge for Dependabot patch/minor PRs
+      - name: Enable auto-merge for patch and minor updates
         if: >-
           steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor'
@@ -24,3 +24,27 @@ jobs:
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Report skipped auto-merge reason
+        if: >-
+          steps.metadata.outputs.update-type != 'version-update:semver-patch' &&
+          steps.metadata.outputs.update-type != 'version-update:semver-minor'
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+          DEPENDENCY_NAMES: ${{ steps.metadata.outputs.dependency-names }}
+        run: |
+          REASON="Auto-merge skipped: update-type is '${UPDATE_TYPE:-unknown}' (only semver-patch and semver-minor are auto-merged). Dependencies: ${DEPENDENCY_NAMES:-unknown}."
+          echo "::notice title=Dependabot Auto-merge Skipped::${REASON}"
+          {
+            echo "### Dependabot Auto-merge Skipped"
+            echo ""
+            echo "- **Reason**: \`${UPDATE_TYPE:-unknown}\` は自動マージ対象外です（\`version-update:semver-patch\` / \`version-update:semver-minor\` のみ対象）。"
+            echo "- **Dependencies**: \`${DEPENDENCY_NAMES:-unknown}\`"
+            echo "- 破壊的変更の有無を確認のうえ、手動でマージしてください。"
+          } >> "$GITHUB_STEP_SUMMARY"
+          MARKER="<!-- dependabot-auto-merge-skipped -->"
+          EXISTING="$(gh pr view "$PR_URL" --json comments --jq ".comments[] | select(.body | contains(\"${MARKER}\")) | .id" | head -n 1)"
+          if [ -z "$EXISTING" ]; then
+            gh pr comment "$PR_URL" --body "$(printf '%s\n**Dependabot Auto-merge をスキップしました**\n\n- 理由: `update-type` が `%s` のため（`semver-patch` / `semver-minor` のみ自動マージ対象）\n- 対象依存: `%s`\n- 破壊的変更の有無を確認のうえ、手動でマージしてください。' "$MARKER" "${UPDATE_TYPE:-unknown}" "${DEPENDENCY_NAMES:-unknown}")"
+          fi
